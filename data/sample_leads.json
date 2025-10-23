@@ -1,0 +1,32 @@
+[
+  {
+    "company_name": "TechCorp AI",
+    "industry": "AI/ML",
+    "location": "San Francisco, CA",
+    "funding": 50.0,
+    "fit_score": 0.0,
+    "growth_rate": 20.0,
+    "github_repos": 150,
+    "insight": "Leading in AI solutions."
+  },
+  {
+    "company_name": "DataFlow Systems",
+    "industry": "SaaS",
+    "location": "New York, NY",
+    "funding": 30.0,
+    "fit_score": 0.0,
+    "growth_rate": 15.0,
+    "github_repos": 80,
+    "insight": "Innovative data management."
+  },
+  {
+    "company_name": "CloudVenture",
+    "industry": "FinTech",
+    "location": "London, UK",
+    "funding": 40.0,
+    "fit_score": 0.0,
+    "growth_rate": 25.0,
+    "github_repos": 60,
+    "insight": "Cloud-based financial tools."
+  }
+]

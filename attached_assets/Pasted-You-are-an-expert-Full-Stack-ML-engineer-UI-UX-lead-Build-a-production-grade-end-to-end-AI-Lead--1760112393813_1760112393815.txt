@@ -1,0 +1,248 @@
+You are an expert Full-Stack ML engineer + UI/UX lead. Build a production-grade, end-to-end AI Lead Generation & Qualification web app called LeadIQ+ that fulfills Caprae Capital’s handbook assignment. The output must be a complete project scaffold runnable on Replit (backend served on Replit, frontend in the same Replit or separate Replit + deployable to Vercel). Keep code clean, modular, and commented. Prioritize: business impact, technical correctness, polish, and 5-hour feasibility.
+
+Deliverables (must produce these files / items)
+
+Full repo scaffold (frontend/, backend/, ml/, data/, notebooks/, README.md).
+
+Backend (FastAPI) with endpoints: /, /leads, /score (POST), /chat (POST), /pdf_report (GET), /export (CSV). SQLite DB seeded with sample leads.
+
+ML scoring module using sentence-transformers (local all-MiniLM-L6-v2) to compute AI_Readiness, plus a simple heuristic Strategic_Fit, combined into FinalScore. Load model once at startup.
+
+Frontend (React + Vite or Next.js) using Tailwind CSS + Framer Motion for animations, supporting light/dark mode, horizontal and vertical scrolling areas, a classy landing page and a dashboard with filters, leaderboard, company cards, details modal, charts panel, and export button.
+
+README with setup, run, sample commands, architecture, scoring formula, and a 2-minute video script.
+
+Short demo video script and checklist mapping to the assignment evaluation criteria.
+
+Constraints & Goals
+
+Focus on building one or two high-impact features (quality first). Primary feature: AI-driven prioritization (scoring + explainable text insight). Secondary feature: polished UI/UX (design + animations + export).
+
+Keep project achievable within ~5 hours for a single developer — produce efficient, minimal, high-impact code.
+
+All external API usage optional; prefer local models and public data. If using HF or OpenAI, wrap in conditional env var and provide a graceful fallback.
+
+Tech Stack (explicit)
+
+Backend: Python 3.10+, FastAPI, uvicorn, sqlite3, python-dotenv
+
+ML: sentence-transformers (all-MiniLM-L6-v2), scikit-learn (optional), numpy, pandas
+
+Frontend: React (Vite) or Next.js, Tailwind CSS, Framer Motion, recharts (or Chart.js)
+
+PDF / Export: reportlab (PDF), CSV export via API
+
+Hosting / Dev: Replit for backend and full-stack; Vercel optional for frontend deploy
+
+Optional: HuggingFace Inference client for LLM summaries (use HF_TOKEN env var), otherwise local rule-based summary fallback.
+
+Folder structure (explicit)
+/ (root)
+|-- backend/
+|    |-- main.py
+|    |-- db.py
+|    |-- models.py
+|    |-- scoring.py
+|    |-- utils.py
+|    |-- requirements.txt
+|-- frontend/
+|    |-- package.json
+|    |-- tailwind.config.js
+|    |-- src/
+|         |-- App.jsx
+|         |-- index.css
+|         |-- components/
+|             Sidebar.jsx, TopNav.jsx, Leaderboard.jsx, CompanyCard.jsx, DetailsModal.jsx, ChartsPanel.jsx
+|         |-- utils/api.js
+|-- ml/
+|    |-- embeddings_setup.py
+|-- data/
+|    |-- sample_companies.csv
+|-- notebooks/
+|    |-- demo.ipynb
+|-- README.md
+
+Backend specification (exact endpoints & behavior)
+
+Load-once setup (near app startup):
+
+Initialize SQLite (leads.db) with table leads (id, company_name, industry, description, location, funding, employees, fit_score, strategic_score, final_score, insight, github_repos, growth_rate).
+
+Seed with data/sample_companies.csv if empty.
+
+Load sentence-transformers model once into global EMB_MODEL.
+
+Initialize HuggingFace InferenceClient only if HF_TOKEN exists.
+
+Endpoints:
+
+GET / — health check.
+
+GET /leads — return list of leads (support query params: limit, min_score, industry, sort_by).
+
+POST /score — compute embeddings for all description fields, compute AI_Readiness (cosine similarity against reference vector or cluster centroid), compute Strategic_Fit (heuristic: industry weight, funding stage, employee range), write fit_score, strategic_score, final_score back to DB. Return count updated.
+
+Use batch encode for efficiency.
+
+Expose a ?sample=true for running locally with sample data only.
+
+POST /chat — input: { "query": "..." }. Behavior: if HF client exists call LLM with a prompt that includes top-200 leads (or filtered subset) and ask for concise recommendations; else fallback to rule-based response summarizing top leads.
+
+GET /pdf_report — generate a PDF of top 10 leads with reportlab and return as streaming response.
+
+GET /export — return CSV of current filtered leads.
+
+POST /scrape — optional: accept list of URLs or a CSV upload; perform light scraping via requests + BeautifulSoup to extract title/meta/description. (Note: make this optional and limited to avoid long-running jobs.)
+
+Scoring logic (explicit formula):
+
+AI_Readiness = 0.45 * (embedding_similarity_to_ideal) + 0.35 * (keyword_score) + 0.20 * (tech_signal_score)
+
+embedding_similarity_to_ideal: cosine similarity between company description embedding and an "AI-ready" reference vector (encode one or few example prompts).
+
+keyword_score: normalized count of AI/data keywords in description (ai, machine learning, ml, analytics, automation, data, cloud).
+
+tech_signal_score: binary or small numeric from presence of tech stack indicators (mentions of "API", "SaaS", "cloud", or external enrichment like GitHub repo count).
+
+Strategic_Fit = weighted heuristic combining industry weight (SaaS, FinTech, HealthTech = higher), funding stage score, employee size bracket.
+
+FinalScore = 0.6 * AI_Readiness + 0.4 * Strategic_Fit (normalized to 0–100).
+
+Performance & robustness:
+
+Use batch embeddings encode and avoid loading model on each request.
+
+Add try/except around HF calls. Provide timeout for external calls.
+
+Implement simple deduplication when ingesting data (e.g., fuzzy match on company name via difflib.get_close_matches).
+
+Frontend specification (UI + UX detailed)
+High-level UI goals
+
+A landing page (nice hero, CTA “Upload CSV / Start Scoring”) and a separate Dashboard accessible after clicking CTA.
+
+Dashboard layout (desktop-first):
+
+Left collapsible Sidebar (vertical) — filters (industry multi-select, score range slider, employees range, funding stage), import/upload CSV, run scoring button.
+
+TopNav — brand/logo, role text, search bar, theme (light/dark) toggle, user avatar.
+
+Main (two-column):
+
+Left column (primary) — vertical scroll: Leaderboard (horizontal scroll top carousel for Top 5), below that a stacked grid of CompanyCards (vertical scroll).
+
+Right column (secondary) — vertical panel: ChartsPanel (readiness distribution histogram, industry pie), actions (Export CSV, Download PDF, Generate Insights), and active filter summary (horizontal pill list that is horizontally scrollable).
+
+Details Modal — slide-in from right with expanded company profile, timelines, GitHub summary, contact confidence, AI-generated insight and recommended outreach message (1–2 lines).
+
+Support horizontal scrolling for leader carousel and vertical scrolling for company list. Make both smooth and visually pleasing.
+
+Styling & theme
+
+Tailwind tokens: primary: #4f46e5, accent: #06b6d4, neutral grays, soft card backgrounds. Use dark class strategy.
+
+Glassmorphism: subtle backdrop blur for cards.
+
+Typography: Inter or System UI with clear hierarchy (h1/h2/h3).
+
+Use localStorage to persist theme and filters.
+
+Animations & micro-interactions (Framer Motion)
+
+Page transition: fade + slide for route changes.
+
+CompanyCard: initial fade/translate, hover lift (y: -6) and shadow increase.
+
+Score counters: count-up animation on load (use react-countup or custom).
+
+Leaderboard carousel: horizontal drag + snap behavior.
+
+Modal: slide-in from right with overlay fade.
+
+Skeleton loaders for cards while fetching.
+
+Components (explicit)
+
+TopNav.jsx — search, theme toggle
+
+Sidebar.jsx — filters, CSV upload, score button
+
+Leaderboard.jsx — top carousel (framer-motion drag)
+
+CompanyGrid.jsx — infinite scroll/list virtualization (optional)
+
+CompanyCard.jsx — small summary card + actions
+
+DetailsModal.jsx
+
+ChartsPanel.jsx — use recharts for histogram/pie
+
+ExportButton.jsx — calls /export and triggers download
+
+UX details
+
+Filters update client-side quickly; heavy recalculation triggers a call to /score if user clicks Recompute Scores.
+
+Provide a one-click “Auto-Prioritize” button that runs scoring and returns top 10.
+
+Add confirmation for long-running operations.
+
+Deployment & Run instructions (Replit-specific)
+
+Backend: Put backend/ as a Python Replit project. main.py to run uvicorn as Replit run command: uvicorn main:app --host=0.0.0.0 --port=3000.
+
+Frontend: Create a separate Replit React project or build with Vite and deploy to Vercel. For a single Replit, host frontend as static inside frontend/dist and serve via a simple static server, or run React's dev server.
+
+Include replit.nix or Replit run configuration if necessary.
+
+Provide ENV template .env.example with HF_TOKEN= and note that HF token is optional.
+
+README & Demo script (must include)
+
+README sections: Overview, Architecture Diagram (ASCII or simple image), Quickstart (install, run backend, run frontend), How scoring works (formulas), Where to edit parameters, How to run tests, Deployment notes, Data ethics note.
+
+90–120 second demo script:
+
+0–10s: Intro — “LeadIQ+: AI-driven lead prioritization for Caprae Capital”
+
+10–30s: Show landing page & upload CSV
+
+30–60s: Run scoring → show leaderboard + top card details + generated insight
+
+60–90s: Show charts panel, export CSV, and PDF download
+
+90–120s: Wrap up — explain business impact & next steps
+
+Testing & validation
+
+Include data/sample_companies.csv (10–20 rows).
+
+Provide a simple notebooks/demo.ipynb showing scoring steps and example outputs.
+
+Add a short test plan in README: verify /leads, run /score, verify DB updated, click Export/PDF.
+
+Mapping to Caprae Evaluation Criteria (very short)
+
+Business Use Case: AI readiness + strategic fit directly align; mention Caprae’s AI-RaaS thesis in README.
+
+UX/UI: polished design, dark/light, animations, skeletons, onboarding CTA.
+
+Technicality: batch embeddings, DB persistence, deduplication, export, and optional enrichment.
+
+Design: landing page + dashboard with modern visual style.
+
+Other: PDF export, LLM insights, dedupe and ethical data note.
+
+Final instruction to assistant (must follow)
+
+Generate the full project scaffold and code files.
+
+Ensure all backend endpoints run locally; include requirements.txt.
+
+Ensure frontend compiles and talks to backend (use proxy or absolute URLs).
+
+Provide the README.md, sample_companies.csv, and demo script.
+
+If a network call to Hugging Face/OpenAI is included, wrap in if HF_TOKEN and provide fallback logic (rule-based summaries).
+
+Output only file contents and commands required to run — do not print extra commentary.

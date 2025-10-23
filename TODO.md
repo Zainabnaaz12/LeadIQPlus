@@ -1,0 +1,9 @@
+- [x] Add generate_insight function in enrichment.py
+- [x] Update generate.py to use the function for insights
+- [x] Enhance AI insights with descriptions and fit reasons
+- [x] Fix AI chatbot response
+- [x] Make insights truly AI-generated with LLM
+- [x] Update AI chatbot to use better model
+- [x] Fix contact modal close in dashboard.tsx
+- [x] Add onClick to Contact Lead button in DetailsModal.tsx
+- [x] Add onClick to Export Details button in DetailsModal.tsx
